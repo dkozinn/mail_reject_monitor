@@ -1,0 +1,33 @@
+[Unit]
+Description=Postfix mail reject monitor (Apprise alerts)
+After=network-online.target
+Wants=network-online.target
+# If it fails repeatedly (bad config, bad tag), give up instead of looping forever.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+# Needs to read /var/log/mail.log (group adm on Debian/Ubuntu) and its own
+# ~/.config/apprise, so run as the user who owns that config.
+User=david
+SupplementaryGroups=adm
+ExecStart=/usr/bin/python3 /usr/local/bin/mail_reject_monitor.py
+
+# Optional overrides (see the script's docstring):
+#Environment=APPRISE_TAG=pushover
+#Environment=APPRISE_CONFIG=/home/david/.config/apprise
+#Environment=MAIL_LOG=/var/log/mail.log
+
+# Restart after a crash, but NOT after exit code 2, which is the script's
+# deliberate "too many alerts, stopping" exit. That leaves the unit in a
+# failed state until you restart it by hand.
+Restart=on-failure
+RestartSec=10
+RestartPreventExitStatus=2
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
